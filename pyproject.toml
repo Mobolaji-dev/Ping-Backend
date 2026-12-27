@@ -7,10 +7,13 @@ authors = [
     { name = "Mobolaji-ctrl", email = "alawodeabdullateef07@gmail.com" }
 ]
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.169.0",
+    "psycopg[binary]>=3.3.11",
+    "python-dotenv>=1.2.5",
+]
 
-[project.scripts]
-ping = "ping:main"
+
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
