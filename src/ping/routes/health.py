@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-
 from ping.db import get_connection
 
 router = APIRouter(prefix="/health", tags=["health"])
