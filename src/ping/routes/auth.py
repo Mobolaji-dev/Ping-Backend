@@ -13,6 +13,7 @@ class CreateUserRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid"
     )
+    name: str = Field(min_length=1, max_length=100)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
@@ -42,8 +43,8 @@ def create_user(data: CreateUserRequest):
     try:
         with get_connection() as connection:
             row = connection.execute(
-                "INSERT INTO users (email, password_hash) VALUES (%s, %s) RETURNING id",
-                (data.email, password_hash)
+                "INSERT INTO users (name, email, password_hash) VALUES (%s, %s, %s) RETURNING id",
+                (data.name, data.email, password_hash)
             ).fetchone()
 
     except psycopg.errors.UniqueViolation:
@@ -88,7 +89,7 @@ def login_user(payload: LoginUserRequest, response: Response):
         max_age=7*24*60*60
     )
 
-    return {"id": row[0]}
+    return {"id": row[0], "email": row[1]}
 
 # current user
 @router.get("/me",  status_code=status.HTTP_200_OK)
