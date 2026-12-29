@@ -1,5 +1,5 @@
 import psycopg
-from fastapi import APIRouter, HTTPException, status, Response, Depends
+from fastapi import APIRouter, HTTPException, status, Response, Depends, Cookie
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from datetime import datetime, timezone, timedelta
 
@@ -34,7 +34,7 @@ class LoginUserRequest(BaseModel):
         return value.lower()
     
 
-
+# Sign up 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 def create_user(data: CreateUserRequest):
     password_hash = hash_password(data.password)
@@ -55,7 +55,7 @@ def create_user(data: CreateUserRequest):
     return {"id": row[0], "email": data.email}
 
 
-
+# Login
 @router.post("/login", status_code=status.HTTP_200_OK)
 def login_user(payload: LoginUserRequest, response: Response):
     with get_connection() as connection:
@@ -90,7 +90,31 @@ def login_user(payload: LoginUserRequest, response: Response):
 
     return {"id": row[0]}
 
-
+# current user
 @router.get("/me",  status_code=status.HTTP_200_OK)
 def user_current(user = Depends(current_user)):
     return user
+
+
+# Logout
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def user_logout(response: Response, session: str | None = Cookie(default=None)):
+    if session:
+        with get_connection() as connection:
+            connection.execute(
+                "DELETE FROM sessions WHERE token_hash = %s",
+                (hash_token(session),)
+           )
+    response.delete_cookie("session")
+    return None       
+
+
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+def user_logout_all(response: Response, user = Depends(current_user) ):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM sessions WHERE user_id = %s",
+            (user["id"],)
+        )
+    response.delete_cookie("session")
+    return None
