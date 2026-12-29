@@ -1,10 +1,11 @@
 import psycopg
-from fastapi import APIRouter, HTTPException, status, Response
+from fastapi import APIRouter, HTTPException, status, Response, Depends
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from datetime import datetime, timezone, timedelta
 
 from ping.db import get_connection
 from ping.security import hash_password, verify_password, create_token, hash_token
+from ping.dependencies import current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -88,3 +89,8 @@ def login_user(payload: LoginUserRequest, response: Response):
     )
 
     return {"id": row[0]}
+
+
+@router.get("/me",  status_code=status.HTTP_200_OK)
+def user_current(user = Depends(current_user)):
+    return user
