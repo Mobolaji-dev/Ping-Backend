@@ -1,9 +1,12 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, Field, ConfigDict
+from psycopg.rows import dict_row
+from uuid import UUID
+
 from ping.dependencies import current_user
 from ping.security import is_safe_url
 from ping.db import get_connection
-from psycopg.rows import dict_row
+
 
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -13,7 +16,7 @@ class AddUrlRequest(BaseModel):
         extra="forbid"
     )
     name: str = Field(min_length=1, max_length=100)
-    url: str = Field(min_length=1, max_digits=2000 )
+    url: str = Field(min_length=1, max_length=2000 )
     interval_seconds: int = Field(default=60, ge=30, le=3600)
 
 
@@ -69,3 +72,19 @@ def list_projects(user=Depends(current_user)):
         ).fetchall()
 
     return projects
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_url(project_id: UUID, user=Depends(current_user)):
+    with get_connection() as connection:
+        row = connection.execute(
+            "DELETE FROM projects WHERE id = %s AND user_id = %s RETURNING id",
+            (project_id, user["id"],)
+        ).fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+    return None
